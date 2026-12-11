@@ -1,0 +1,1154 @@
+[
+  {
+    "mode": "truth_or_dare",
+    "category": "truth",
+    "prompt_text": "What was your very first unfiltered impression of me when we met?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "truth",
+    "prompt_text": "What is one small habit of mine that you secretly find adorable?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "truth",
+    "prompt_text": "Which outfit of mine makes you do a double take every single time?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "truth",
+    "prompt_text": "Have you ever pretended to like a movie, song, or restaurant just because I was excited about it?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "truth",
+    "prompt_text": "When was the exact moment you realized you were seriously into me?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "truth",
+    "prompt_text": "What is the most attractive non-physical thing I do without realizing it?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "truth",
+    "prompt_text": "What is one flirty compliment you've thought about me recently but didn't say out loud?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "truth",
+    "prompt_text": "If we could teleport anywhere for a spontaneous 24-hour date, where are you taking me and what's the plan?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "truth",
+    "prompt_text": "What is a memory of the two of us that you replay in your head when you're having a rough day?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "truth",
+    "prompt_text": "What is something you'd love for us to do more often as a couple that you haven't brought up yet?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "truth",
+    "prompt_text": "What is one way I make you feel genuinely seen or understood?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "truth",
+    "prompt_text": "Be honest: what is the boldest daydream you've had about our future together?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "dare",
+    "prompt_text": "Do your best 10-second impression of me when I'm hungry or tired.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "dare",
+    "prompt_text": "Change my contact name in your phone to whatever your partner chooses for the next 24 hours.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "dare",
+    "prompt_text": "Find your favorite photo of us in your camera roll and explain why it's the winner.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "dare",
+    "prompt_text": "Let your partner pick the next song that plays—and commit to lip-syncing the chorus.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "dare",
+    "prompt_text": "Send your partner a smooth, slightly dramatic voice note or text pitching why they should go on a date with you this weekend.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "dare",
+    "prompt_text": "Give your partner three specific compliments in a row—no repeating words like 'cute' or 'nice.'",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "dare",
+    "prompt_text": "Hold unbroken eye contact with your partner for 20 seconds without laughing. First to laugh owes a snack.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": false,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "dare",
+    "prompt_text": "Give your partner a 60-second shoulder or hand massage with zero distractions.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": false,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "dare",
+    "prompt_text": "Plan our next date right now in 60 seconds: pick the day, vibe, food, and one surprise detail.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "dare",
+    "prompt_text": "Slow-dance with your partner for 30 seconds—even if there is no music playing.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": false,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "dare",
+    "prompt_text": "Whisper something genuinely flirty in your partner's ear (or send it in a 5-second voice note if you're apart).",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "truth_or_dare",
+    "category": "dare",
+    "prompt_text": "Tell your partner one thing you're genuinely grateful for about them this week—straight from the heart.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "habits",
+    "prompt_text": "What is my go-to way to decompress after an exhausting week?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Sleeping in with zero alarms",
+      "Comfort food & a binge-watch",
+      "Going out for a drive or walk",
+      "Total quiet alone time"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "preferences",
+    "prompt_text": "If I'm ordering late-night cravings, what am I most likely picking?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Pizza or cheesy comfort food",
+      "Spicy street food or noodles",
+      "Ice cream or something sweet",
+      "Burgers & crispy fries"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "habits",
+    "prompt_text": "How do I behave when we're getting ready to leave the house?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Ready 15 minutes early, waiting by the door",
+      "Right on time down to the exact minute",
+      "Still picking an outfit 5 minutes before",
+      "Saying 'just 2 more minutes' three times"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "quirks",
+    "prompt_text": "What is the fastest way to annoy me in everyday life?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Being late without a heads-up",
+      "Slow Wi-Fi or tech glitches",
+      "Being interrupted mid-story",
+      "Messy spaces or clutter"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "preferences",
+    "prompt_text": "What is my dream weekend morning?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Coffee in bed and slow scrolling",
+      "Heading out early for brunch",
+      "Sleeping until noon, no regrets",
+      "Workout first, then a big breakfast"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "quirks",
+    "prompt_text": "How do I usually handle a restaurant menu?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Order my usual favorite every time",
+      "Research reviews before we even arrive",
+      "Ask the server what's best",
+      "Order something risky and taste yours too"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "preferences",
+    "prompt_text": "What kind of vacation sounds like paradise to me?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Cozy mountain cabin with a view",
+      "Beach resort with zero itinerary",
+      "Food-and-culture city adventure",
+      "Spontaneous road trip with good music"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "habits",
+    "prompt_text": "When I pick the movie for movie night, what genre am I leaning toward?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Thriller or mind-bending mystery",
+      "Rom-com or feel-good comfort movie",
+      "Action or sci-fi spectacle",
+      "Comedy or stand-up special"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "romance",
+    "prompt_text": "Which small gesture from you instantly melts me?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "An unexpected text saying you miss me",
+      "Remembering a tiny detail I mentioned",
+      "Physical affection out of nowhere",
+      "Taking a chore or task off my plate"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "romance",
+    "prompt_text": "What is my favorite kind of date night with you?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Dressed up at a dimly lit restaurant",
+      "Cooking together & music at home",
+      "Late-night drive with snacks",
+      "Trying a fun activity we've never done"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "quirks",
+    "prompt_text": "When we have a silly disagreement, what's my signature move?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Crack a joke to break the tension",
+      "Need 10 minutes of quiet, then talk",
+      "Want to talk it out immediately",
+      "Offer food as a peace treaty"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "romance",
+    "prompt_text": "What compliment from you makes me blush the most?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Telling me I look irresistible",
+      "Praising my mind or how I think",
+      "Saying I make your life better",
+      "Complimenting my humor or vibe"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "preferences",
+    "prompt_text": "What kind of gift from you would win me over completely?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "A surprise weekend trip or experience",
+      "Something handwritten and personal",
+      "That exact thing I casually mentioned once",
+      "A full pampering night planned by you"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "habits",
+    "prompt_text": "What is my biggest tell when I'm secretly excited about something?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "I talk twice as fast",
+      "I can't stop smiling even when trying to play it cool",
+      "I immediately start over-planning details",
+      "I text you ten messages in a row"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "romance",
+    "prompt_text": "How do I prefer to celebrate our anniversary or a big milestone?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "A fancy dinner just the two of us",
+      "A cozy getaway out of town",
+      "Recreating our favorite early date",
+      "A laid-back night in with great food & wine"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "quirks",
+    "prompt_text": "If we win a free surprise night with no responsibilities, what do I suggest first?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Book a last-minute hotel staycation",
+      "Go out for drinks, dessert, and a late walk",
+      "Turn off phones and stay in bed all evening",
+      "Dress up and crash the best spot in town"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "romance",
+    "prompt_text": "Which love language hits closest to home for me?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Quality time (undivided attention)",
+      "Physical touch & closeness",
+      "Words of affirmation & hype",
+      "Acts of service & thoughtful help"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "habits",
+    "prompt_text": "When I'm stressed and venting to you, what do I usually need most?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Just listen and be on my team",
+      "Help me brainstorm solutions",
+      "A big hug and zero advice",
+      "Distract me and make me laugh"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "romance",
+    "prompt_text": "What do I value most about our relationship right now?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "How effortlessly we make each other laugh",
+      "Feeling completely safe to be myself",
+      "Our chemistry and spark",
+      "How we support each other's goals"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "memories",
+    "prompt_text": "What kind of couple goal excites me the most for the next few years?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Traveling somewhere new every year",
+      "Designing our dream cozy home",
+      "Building a fun side project or adventure together",
+      "Creating our own quirky holiday traditions"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "romance",
+    "prompt_text": "What makes me feel most cherished after a long day apart?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "A long hug the moment we see each other",
+      "Putting phones away to catch up properly",
+      "Hearing how much you missed me",
+      "Dinner or tea already sorted for us"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "quirks",
+    "prompt_text": "Which quality of yours was the first thing that truly hooked me?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Your sense of humor",
+      "Your smile and energy",
+      "Your kindness and warmth",
+      "Your confidence and ambition"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "habits",
+    "prompt_text": "When we're old and gray, what will I still be teasing you about?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Your phone battery or losing things",
+      "How long you take to pick a movie",
+      "Your dramatic reactions when hungry",
+      "That one embarrassing story from early on"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "know_me",
+    "category": "romance",
+    "prompt_text": "If I could freeze one everyday moment with you forever, which would it be?",
+    "answer_type": "multiple_choice",
+    "options": [
+      "Laughing at 1 AM over nothing",
+      "Lazy Sunday mornings together",
+      "Singing horribly in the car",
+      "Walking hand-in-hand in a new place"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "date_night",
+    "prompt_text": "Ideal Friday night together?",
+    "answer_type": "binary",
+    "options": [
+      "Takeout & a movie in bed",
+      "Dressed up for a late dinner"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "travel",
+    "prompt_text": "Next couple getaway?",
+    "answer_type": "binary",
+    "options": [
+      "Cozy misty mountains",
+      "Warm sunny beach"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "lifestyle",
+    "prompt_text": "Morning vibe?",
+    "answer_type": "binary",
+    "options": [
+      "Sunrise coffee together",
+      "Sleeping in till noon"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "date_night",
+    "prompt_text": "Pick the snack run:",
+    "answer_type": "binary",
+    "options": [
+      "Midnight street food",
+      "Fancy dessert & coffee"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "lifestyle",
+    "prompt_text": "When we watch a show together:",
+    "answer_type": "binary",
+    "options": [
+      "Binge 5 episodes straight",
+      "One episode a night, savor it"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "travel",
+    "prompt_text": "Vacation style?",
+    "answer_type": "binary",
+    "options": [
+      "Detailed itinerary & sightseeing",
+      "Zero plans, pure vibes"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "lifestyle",
+    "prompt_text": "Our future kitchen energy:",
+    "answer_type": "binary",
+    "options": [
+      "Cook together with music on",
+      "Order in & skip the dishes"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "playful",
+    "prompt_text": "Rainy evening plans:",
+    "answer_type": "binary",
+    "options": [
+      "Long drive with good music",
+      "Blanket fort & hot drinks indoors"
+    ],
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "romance",
+    "prompt_text": "Better surprise from your partner?",
+    "answer_type": "binary",
+    "options": [
+      "A spontaneous weekend trip",
+      "A heartfelt handwritten letter"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "romance",
+    "prompt_text": "Pick the vibe for our next date:",
+    "answer_type": "binary",
+    "options": [
+      "Competitive (bowling/arcade)",
+      "Romantic (candlelight & slow walk)"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "playful",
+    "prompt_text": "Flirting style you secretly love more?",
+    "answer_type": "binary",
+    "options": [
+      "Playful teasing & banter",
+      "Smooth, direct compliments"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "romance",
+    "prompt_text": "Better kind of affection in public?",
+    "answer_type": "binary",
+    "options": [
+      "Subtle hand-holding & inside jokes",
+      "Bold, unapologetic PDA"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "date_night",
+    "prompt_text": "Friday night soundtrack:",
+    "answer_type": "binary",
+    "options": [
+      "Slow R&B / romantic playlist",
+      "Loud throwback karaoke anthems"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "romance",
+    "prompt_text": "When we're apart for a few days:",
+    "answer_type": "binary",
+    "options": [
+      "Constant little texts all day",
+      "One long late-night phone call"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "playful",
+    "prompt_text": "Who's the bigger romantic (be honest)?",
+    "answer_type": "binary",
+    "options": [
+      "Definitely me",
+      "Okay fine, it's you"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "romance",
+    "prompt_text": "Dream slow-dance setting?",
+    "answer_type": "binary",
+    "options": [
+      "Under string lights on a rooftop",
+      "Barefoot in the kitchen at midnight"
+    ],
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "romance",
+    "prompt_text": "What keeps a spark alive the longest?",
+    "answer_type": "binary",
+    "options": [
+      "Never stopping the date nights",
+      "Keeping the everyday banter alive"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "lifestyle",
+    "prompt_text": "Five years from now, where do you picture us?",
+    "answer_type": "binary",
+    "options": [
+      "Buzzing city apartment with a view",
+      "Quiet, sunlit home with a garden"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "romance",
+    "prompt_text": "What feels more intimate to you?",
+    "answer_type": "binary",
+    "options": [
+      "2 AM deep talks about everything",
+      "Comfortable silence in each other's arms"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "playful",
+    "prompt_text": "If we could relive one chapter:",
+    "answer_type": "binary",
+    "options": [
+      "The butterflies of our very first month",
+      "Fast-forward to a milestone 10 years ahead"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "romance",
+    "prompt_text": "How do you prefer to make up after a tiff?",
+    "answer_type": "binary",
+    "options": [
+      "Talk it all out until we're 100% clear",
+      "Hug it out first, then talk calmly"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "lifestyle",
+    "prompt_text": "Ultimate couple flex:",
+    "answer_type": "binary",
+    "options": [
+      "Being each other's best friend",
+      "Still getting butterflies years in"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "romance",
+    "prompt_text": "Pick our secret superpower as a couple:",
+    "answer_type": "binary",
+    "options": [
+      "Reading each other's looks across a room",
+      "Turning boring errands into fun"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "this_or_that",
+    "category": "date_night",
+    "prompt_text": "End of a perfect evening together:",
+    "answer_type": "binary",
+    "options": [
+      "Stargazing and talking till late",
+      "Curling up close and falling asleep early"
+    ],
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "temptation",
+    "prompt_text": "What is one subtle thing I do that instantly turns your head or catches your attention?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "temptation",
+    "prompt_text": "Which scent, cologne, perfume, or natural vibe of mine pulls you in the most?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "temptation",
+    "prompt_text": "Describe the most magnetic kiss we've ever shared—what made that moment stand out?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "temptation",
+    "prompt_text": "What kind of lighting, music, or setting puts you in a romantic mood fastest?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "temptation",
+    "prompt_text": "What is one thing I wear around the house—without even trying—that you find unexpectedly attractive?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "temptation",
+    "prompt_text": "Tell your partner one place on their neck, collarbone, or hands you love to kiss—or want to next time you see them.",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "temptation",
+    "prompt_text": "Challenge (optional): Sit close, maintain eye contact for 15 seconds, and tell your partner one thing you're craving about them tonight.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": false,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "temptation",
+    "prompt_text": "Challenge (optional): Send your partner a single, teasing text message right now that sets the tone for the next time you're alone together.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 1,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "desire",
+    "prompt_text": "What is the best way for me to signal that I'm in the mood without saying a word?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "desire",
+    "prompt_text": "Do you prefer slow, teasing buildup throughout the day, or spontaneous passion out of nowhere?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "desire",
+    "prompt_text": "What is a romantic or sensual getaway scenario you've daydreamed about for the two of us?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "desire",
+    "prompt_text": "What kind of verbal affirmation or teasing during an intimate moment makes you feel most wanted?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "desire",
+    "prompt_text": "Which time of day do you feel the strongest chemistry between us—lazy mornings, late nights, or unexpected afternoons?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "desire",
+    "prompt_text": "What is one sensual detail—like a slow massage, blindfold, or candlelight—you'd be curious to add to a night in?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "desire",
+    "prompt_text": "Challenge (optional): Give your partner a slow, 60-second neck or back massage—focusing completely on their reaction.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": false,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "desire",
+    "prompt_text": "Challenge (optional): Whisper (or voice-note) a 3-sentence preview of your ideal uninterrupted evening together.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 2,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "unfiltered",
+    "prompt_text": "Be completely candid: what is one desire or curiosity you've been shy to bring up, even though you trust me?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "unfiltered",
+    "prompt_text": "Do you enjoy taking the lead in intimate moments, letting your partner take control, or trading off?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "unfiltered",
+    "prompt_text": "What is one thing I already do in our intimate life that you want even more of?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "unfiltered",
+    "prompt_text": "What is a fantasy or roleplay vibe (romantic, playful, or bold) that you'd genuinely have fun exploring together?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "unfiltered",
+    "prompt_text": "What helps you feel completely uninhibited and confident when we're alone together?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "unfiltered",
+    "prompt_text": "If we designed a 'no phones, do not disturb' evening with one new rule of your choice, what would the rule be?",
+    "answer_type": "discussion",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "unfiltered",
+    "prompt_text": "Challenge (optional): Trade one 'green light' (something you'd love to try) and one 'always a yes' (something you already love) with zero judgment.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": true,
+    "active": true
+  },
+  {
+    "mode": "after_dark",
+    "category": "unfiltered",
+    "prompt_text": "Challenge (optional): Spend 30 seconds kissing your partner anywhere *except* the lips—only if both of you are enthusiastically in.",
+    "answer_type": "action",
+    "options": null,
+    "intensity": 3,
+    "distance_friendly": false,
+    "active": true
+  }
+]
