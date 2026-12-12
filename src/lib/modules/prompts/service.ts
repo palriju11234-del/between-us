@@ -30,18 +30,6 @@ export async function pickRandomUnusedPrompt(params: {
 }): Promise<QuestionRow | null> {
   const admin = getSupabaseAdminClient();
 
-  const { data: usedRounds } = await admin
-    .from("rounds")
-    .select("prompt_id")
-    .eq("room_id", params.roomId)
-    .not("prompt_id", "is", null);
-
-  const usedIds = new Set(
-    (usedRounds ?? [])
-      .map((r) => r.prompt_id as string | null)
-      .filter((id): id is string => Boolean(id)),
-  );
-
   let query = admin
     .from("questions")
     .select("*")
@@ -58,7 +46,22 @@ export async function pickRandomUnusedPrompt(params: {
     query = query.eq("distance_friendly", true);
   }
 
-  const { data: allMatching, error } = await query.returns<QuestionRow[]>();
+  const [usedRoundsRes, questionsRes] = await Promise.all([
+    admin
+      .from("rounds")
+      .select("prompt_id")
+      .eq("room_id", params.roomId)
+      .not("prompt_id", "is", null),
+    query.returns<QuestionRow[]>(),
+  ]);
+
+  const usedIds = new Set(
+    (usedRoundsRes.data ?? [])
+      .map((r) => r.prompt_id as string | null)
+      .filter((id): id is string => Boolean(id)),
+  );
+
+  const { data: allMatching, error } = questionsRes;
   if (error || !allMatching || allMatching.length === 0) {
     return null;
   }

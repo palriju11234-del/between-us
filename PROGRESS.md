@@ -13,7 +13,7 @@
   - **Sync Latency Optimization:**
     - Added `SharedSanitizedRoomState` (`src/lib/supabase/types.ts`), `buildSharedSanitizedState` / `getSharedSanitizedRoomState` (`src/lib/modules/rooms/service.ts`), and `projectSharedStateForPlayer` (`src/lib/modules/rooms/projection.ts`).
     - All mutating `/api/rooms/*` and `/api/game/*` routes now return `{ state, sharedState }`; clients attach `sharedState` to Supabase Realtime `room_updated` broadcasts so receiving devices update directly without an extra `GET /api/rooms/state` round-trip (`GET /api/rooms/state` is kept for initial load and `visibilitychange` reconnects).
-    - Parallelized independent Supabase queries (`rooms`, `players`, `rounds`, `questions`, `submissions`, `score_events`) with `Promise.all` across `rooms/service.ts`, `truth-or-dare.ts`, `match.ts`, and `after-dark.ts`.
+    - Parallelized independent Supabase queries (`rooms`, `players`, `rounds`, `questions`, `submissions`, `score_events`) with `Promise.all` across `rooms/service.ts`, `prompts/service.ts`, `truth-or-dare.ts`, `match.ts`, and `after-dark.ts`.
 - **Remaining:**
   - Deploy to Vercel and run two-phone production smoke tests.
 
