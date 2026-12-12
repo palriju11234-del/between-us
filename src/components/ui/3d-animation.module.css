@@ -1,0 +1,333 @@
+.roomStage {
+  --room-w: 360px;
+  --room-h: 340px;
+  --half-w: calc(var(--room-w) / 2);
+  --half-h: calc(var(--room-h) / 2);
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #160305;
+  perspective: 460px;
+}
+
+.ambientGlow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 70% 55% at 50% 42%,
+    rgba(121, 11, 19, 0.55) 0%,
+    rgba(22, 3, 5, 0) 72%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.backgroundImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.2;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cubeScene {
+  position: relative;
+  width: var(--room-w);
+  height: var(--room-h);
+  transform-style: preserve-3d;
+  transform: translateY(-16%) scale(0.92);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.cube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.wall {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--room-w);
+  height: var(--room-h);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(121, 11, 19, 0.42) 0%,
+      rgba(42, 6, 11, 0.65) 55%,
+      rgba(22, 3, 5, 0.88) 100%
+    );
+  border: 1px solid rgba(255, 240, 220, 0.32);
+  box-shadow:
+    inset 0 0 42px rgba(121, 11, 19, 0.55),
+    0 0 18px rgba(255, 240, 220, 0.12);
+  backface-visibility: hidden;
+}
+
+.backWall {
+  transform: translateZ(calc(var(--half-w) * -1));
+}
+
+.leftWall {
+  transform: rotateY(90deg) translateZ(calc(var(--half-w) * -1));
+}
+
+.rightWall {
+  transform: rotateY(-90deg) translateZ(calc(var(--half-w) * -1));
+}
+
+/* Ceiling with concentric glowing geometric light frames */
+.ceiling {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--room-w);
+  height: var(--room-w);
+  margin-top: calc(var(--half-w) * -1);
+  margin-left: calc(var(--half-w) * -1);
+  transform: rotateX(-90deg) translateZ(calc(var(--half-h) * -1));
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(121, 11, 19, 0.35) 0%,
+    rgba(14, 2, 4, 0.96) 75%
+  );
+  border: 1px solid rgba(255, 240, 220, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
+}
+
+.ceilingFrameOuter {
+  width: 78%;
+  height: 78%;
+  border: 1px solid rgba(255, 240, 220, 0.45);
+  box-shadow:
+    0 0 24px rgba(121, 11, 19, 0.8),
+    inset 0 0 18px rgba(232, 197, 148, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ceilingFrameMid {
+  width: 68%;
+  height: 68%;
+  border: 1px solid rgba(232, 197, 148, 0.55);
+  box-shadow:
+    0 0 20px rgba(232, 197, 148, 0.25),
+    inset 0 0 14px rgba(121, 11, 19, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ceilingFrameInner {
+  width: 55%;
+  height: 55%;
+  border: 1px solid rgba(255, 240, 220, 0.65);
+  box-shadow: 0 0 28px rgba(255, 240, 220, 0.3);
+}
+
+/* Glossy dark reflective grid floor */
+.floor {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--room-w);
+  height: var(--room-w);
+  margin-top: calc(var(--half-w) * -1);
+  margin-left: calc(var(--half-w) * -1);
+  transform: rotateX(90deg) translateZ(calc(var(--half-h) * -1));
+  background-color: #100204;
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      rgba(255, 240, 220, 0.08) 0px,
+      rgba(255, 240, 220, 0.08) 1px,
+      transparent 1px,
+      transparent 44px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 240, 220, 0.08) 0px,
+      rgba(255, 240, 220, 0.08) 1px,
+      transparent 1px,
+      transparent 44px
+    ),
+    radial-gradient(
+      circle at 50% 40%,
+      rgba(121, 11, 19, 0.45) 0%,
+      rgba(14, 2, 4, 0.95) 75%
+    );
+  border: 1px solid rgba(255, 240, 220, 0.16);
+  backface-visibility: hidden;
+}
+
+/* Inverted reflection hidden on mobile for 60fps & clean bottom scrim */
+.reflectScene {
+  display: none;
+}
+
+/* Synchronized corner-wrapping text offsets */
+.offsetRight {
+  transform: translateX(0);
+}
+
+.offsetBack {
+  transform: translateX(calc(var(--room-w) * -1));
+}
+
+.offsetLeft {
+  transform: translateX(calc(var(--room-w) * -2));
+}
+
+.textTrack {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  will-change: transform;
+  animation: galleryScroll 26s linear infinite;
+}
+
+.poemText {
+  display: inline-block;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 76px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: rgba(255, 240, 220, 0.85);
+  padding-right: 1.2em;
+}
+
+.poemText :global(p) {
+  margin: 0;
+  display: inline;
+}
+
+.poemText :global(span) {
+  color: #ff3b5c;
+  font-style: italic;
+  text-shadow:
+    0 0 18px rgba(255, 59, 92, 0.75),
+    0 0 38px rgba(121, 11, 19, 0.9);
+}
+
+/* Centered foreground couple silhouette */
+.coupleForeground {
+  position: absolute;
+  bottom: 38%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  width: 188px;
+  max-width: 52vw;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+}
+
+.coupleRimGlow {
+  position: absolute;
+  bottom: 10%;
+  width: 180px;
+  height: 180px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 240, 220, 0.22) 0%,
+    rgba(121, 11, 19, 0.55) 45%,
+    transparent 72%
+  );
+  z-index: -1;
+}
+
+.coupleImage {
+  width: 100%;
+  max-height: 34dvh;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0 14px rgba(255, 240, 220, 0.22))
+    drop-shadow(0 20px 36px rgba(0, 0, 0, 0.85));
+}
+
+@keyframes galleryScroll {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (min-width: 768px) {
+  .roomStage {
+    --room-w: 880px;
+    --room-h: 560px;
+    perspective: 900px;
+  }
+
+  .cubeScene {
+    transform: translateY(-2%) scale(1);
+  }
+
+  .reflectScene {
+    position: absolute;
+    display: flex;
+    width: var(--room-w);
+    height: var(--room-h);
+    transform-style: preserve-3d;
+    transform: translateY(calc(var(--room-h) - 2%)) scaleY(-0.55);
+    opacity: 0.24;
+    mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent 68%);
+    -webkit-mask-image: linear-gradient(
+      to top,
+      rgba(0, 0, 0, 0.85),
+      transparent 68%
+    );
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .poemText {
+    font-size: 132px;
+  }
+
+  .coupleForeground {
+    bottom: 22%;
+    width: 310px;
+    max-width: 34vw;
+  }
+
+  .coupleImage {
+    max-height: 48dvh;
+  }
+
+  .coupleRimGlow {
+    width: 300px;
+    height: 300px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .textTrack {
+    animation: none !important;
+  }
+}
