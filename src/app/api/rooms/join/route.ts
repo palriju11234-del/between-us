@@ -31,14 +31,14 @@ export async function POST(request: Request) {
     const avatarKey =
       typeof body.avatarKey === "string" ? body.avatarKey : "compass";
 
-    const { state, session } = await joinRoom({
+    const { state, sharedState, session } = await joinRoom({
       code,
       nickname,
       avatarKey,
     });
 
     await setSessionCookie(session);
-    return NextResponse.json({ state }, { status: 200 });
+    return NextResponse.json({ state, sharedState }, { status: 200 });
   } catch (err) {
     return handleRoomRouteError(err);
   }

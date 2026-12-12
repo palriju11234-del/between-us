@@ -5,7 +5,7 @@ import {
   pickRandomUnusedPrompt,
 } from "@/lib/modules/prompts/service";
 import {
-  getAuthorizedRoomState,
+  getAuthorizedRoomWithShared,
   RoomServiceError,
   verifyRoomMembership,
 } from "@/lib/modules/rooms/service";
@@ -17,9 +17,15 @@ import type {
   QuestionRow,
   RoundRow,
   SanitizedRoomState,
+  SharedSanitizedRoomState,
 } from "@/lib/supabase/types";
 
 export type PlayableMode = "truth_or_dare" | "know_me" | "this_or_that";
+
+export interface MatchActionResult {
+  state: SanitizedRoomState;
+  sharedState: SharedSanitizedRoomState;
+}
 
 function getExpiryIso(): string {
   const hours = Number(process.env.ROOM_EXPIRY_HOURS ?? "2");
@@ -49,7 +55,10 @@ async function createRoundForMode(params: {
       { onConflict: "room_id,round_number", ignoreDuplicates: true },
     );
     if (error) {
-      throw new RoomServiceError("Failed to initialize Truth or Dare round.", 500);
+      throw new RoomServiceError(
+        "Failed to initialize Truth or Dare round.",
+        500,
+      );
     }
     return;
   }
@@ -96,7 +105,7 @@ async function createRoundForMode(params: {
 export async function startMatch(
   session: PlayerSession,
   mode: PlayableMode,
-): Promise<SanitizedRoomState> {
+): Promise<MatchActionResult> {
   const admin = getSupabaseAdminClient();
   const { room, players, me } = await verifyRoomMembership(session);
 
@@ -110,35 +119,36 @@ export async function startMatch(
     throw new RoomServiceError("Both players must be Ready before starting.", 409);
   }
   if (room.status === "playing") {
-    return getAuthorizedRoomState(session);
+    return getAuthorizedRoomWithShared(session);
   }
 
   await admin.from("rounds").delete().eq("room_id", room.id);
 
-  const { error: roomErr } = await admin
-    .from("rooms")
-    .update({
-      status: "playing",
-      selected_mode: mode,
-      current_round: 1,
-      expires_at: getExpiryIso(),
-    })
-    .eq("id", room.id);
+  const [roomUpdateRes] = await Promise.all([
+    admin
+      .from("rooms")
+      .update({
+        status: "playing",
+        selected_mode: mode,
+        current_round: 1,
+        expires_at: getExpiryIso(),
+      })
+      .eq("id", room.id),
+    createRoundForMode({
+      roomId: room.id,
+      roundNumber: 1,
+      totalRounds: room.settings.rounds,
+      mode,
+      activePlayerId: me.id,
+      distanceFriendlyOnly: room.settings.play_style === "long_distance",
+    }),
+  ]);
 
-  if (roomErr) {
+  if (roomUpdateRes.error) {
     throw new RoomServiceError("Failed to start match.", 500);
   }
 
-  await createRoundForMode({
-    roomId: room.id,
-    roundNumber: 1,
-    totalRounds: room.settings.rounds,
-    mode,
-    activePlayerId: me.id,
-    distanceFriendlyOnly: room.settings.play_style === "long_distance",
-  });
-
-  return getAuthorizedRoomState(session);
+  return getAuthorizedRoomWithShared(session);
 }
 
 /**
@@ -147,7 +157,7 @@ export async function startMatch(
 export async function submitSimultaneousChoice(
   session: PlayerSession,
   input: { choiceIndex?: number; skip?: boolean },
-): Promise<SanitizedRoomState> {
+): Promise<MatchActionResult> {
   const admin = getSupabaseAdminClient();
   const { room, me } = await verifyRoomMembership(session);
 
@@ -200,40 +210,38 @@ export async function submitSimultaneousChoice(
     choiceIndex = input.choiceIndex;
   }
 
-  const { error: rpcErr } = await admin.rpc("submit_simultaneous_answer", {
-    p_room_id: room.id,
-    p_round_id: round.id,
-    p_player_id: me.id,
-    p_choice_index: choiceIndex,
-    p_skip: isSkip,
-  });
+  const [rpcRes] = await Promise.all([
+    admin.rpc("submit_simultaneous_answer", {
+      p_room_id: room.id,
+      p_round_id: round.id,
+      p_player_id: me.id,
+      p_choice_index: choiceIndex,
+      p_skip: isSkip,
+    }),
+    admin.from("rooms").update({ expires_at: getExpiryIso() }).eq("id", room.id),
+  ]);
 
-  if (rpcErr) {
+  if (rpcRes.error) {
     throw new RoomServiceError(
-      rpcErr.message || "Failed to record submission.",
+      rpcRes.error.message || "Failed to record submission.",
       409,
     );
   }
 
-  await admin
-    .from("rooms")
-    .update({ expires_at: getExpiryIso() })
-    .eq("id", room.id);
-
-  return getAuthorizedRoomState(session);
+  return getAuthorizedRoomWithShared(session);
 }
 
 /**
- * Advances to the next round (or completes the match) for all Milestone 3–4 modes.
+ * Advances to the next round (or completes the match) for all modes.
  */
 export async function advanceMatchRound(
   session: PlayerSession,
-): Promise<SanitizedRoomState> {
+): Promise<MatchActionResult> {
   const admin = getSupabaseAdminClient();
   const { room, players } = await verifyRoomMembership(session);
 
   if (room.status === "completed") {
-    return getAuthorizedRoomState(session);
+    return getAuthorizedRoomWithShared(session);
   }
   if (room.status !== "playing" || !room.selected_mode) {
     throw new RoomServiceError("Match is not active.", 409);
@@ -270,7 +278,7 @@ export async function advanceMatchRound(
       .from("rooms")
       .update({ status: "completed", expires_at: getExpiryIso() })
       .eq("id", room.id);
-    return getAuthorizedRoomState(session);
+    return getAuthorizedRoomWithShared(session);
   }
 
   const nextRoundNumber = room.current_round + 1;
@@ -280,21 +288,22 @@ export async function advanceMatchRound(
   const nextActivePlayerId =
     otherPlayer?.id ?? currentRound.active_player_id ?? players[0]?.id ?? null;
 
-  await admin
-    .from("rooms")
-    .update({ current_round: nextRoundNumber, expires_at: getExpiryIso() })
-    .eq("id", room.id);
+  await Promise.all([
+    admin
+      .from("rooms")
+      .update({ current_round: nextRoundNumber, expires_at: getExpiryIso() })
+      .eq("id", room.id),
+    createRoundForMode({
+      roomId: room.id,
+      roundNumber: nextRoundNumber,
+      totalRounds: room.settings.rounds,
+      mode: room.selected_mode,
+      activePlayerId: nextActivePlayerId,
+      distanceFriendlyOnly: room.settings.play_style === "long_distance",
+    }),
+  ]);
 
-  await createRoundForMode({
-    roomId: room.id,
-    roundNumber: nextRoundNumber,
-    totalRounds: room.settings.rounds,
-    mode: room.selected_mode,
-    activePlayerId: nextActivePlayerId,
-    distanceFriendlyOnly: room.settings.play_style === "long_distance",
-  });
-
-  return getAuthorizedRoomState(session);
+  return getAuthorizedRoomWithShared(session);
 }
 
 /**
@@ -303,7 +312,7 @@ export async function advanceMatchRound(
 export async function handleMatchPostAction(
   session: PlayerSession,
   action: "rematch" | "change_mode",
-): Promise<SanitizedRoomState> {
+): Promise<MatchActionResult> {
   const admin = getSupabaseAdminClient();
   const { room, players } = await verifyRoomMembership(session);
 
@@ -324,7 +333,7 @@ export async function handleMatchPostAction(
       })
       .eq("id", room.id);
 
-    return getAuthorizedRoomState(session);
+    return getAuthorizedRoomWithShared(session);
   }
 
   if (room.selected_mode === "after_dark") {
@@ -337,24 +346,25 @@ export async function handleMatchPostAction(
       : "truth_or_dare";
   const starterId = room.host_player_id ?? players[0]?.id ?? null;
 
-  await admin
-    .from("rooms")
-    .update({
-      status: "playing",
-      selected_mode: mode,
-      current_round: 1,
-      expires_at: getExpiryIso(),
-    })
-    .eq("id", room.id);
+  await Promise.all([
+    admin
+      .from("rooms")
+      .update({
+        status: "playing",
+        selected_mode: mode,
+        current_round: 1,
+        expires_at: getExpiryIso(),
+      })
+      .eq("id", room.id),
+    createRoundForMode({
+      roomId: room.id,
+      roundNumber: 1,
+      totalRounds: room.settings.rounds,
+      mode,
+      activePlayerId: starterId,
+      distanceFriendlyOnly: room.settings.play_style === "long_distance",
+    }),
+  ]);
 
-  await createRoundForMode({
-    roomId: room.id,
-    roundNumber: 1,
-    totalRounds: room.settings.rounds,
-    mode,
-    activePlayerId: starterId,
-    distanceFriendlyOnly: room.settings.play_style === "long_distance",
-  });
-
-  return getAuthorizedRoomState(session);
+  return getAuthorizedRoomWithShared(session);
 }

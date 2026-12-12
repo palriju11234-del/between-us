@@ -11,15 +11,16 @@ import type {
   RoundCount,
   RoundRow,
   SanitizedActiveRound,
-  SanitizedRevealData,
   SanitizedRoomState,
   ScoreEventRow,
+  SharedSanitizedRoomState,
   SubmissionRow,
 } from "@/lib/supabase/types";
 import type { PlayerSession } from "@/lib/modules/players/session";
 import { getRoomScores } from "@/lib/modules/scoring/service";
 import { purgeExpiredRooms } from "./cleanup";
 import { generateRoomCode, normalizeRoomCode } from "./code";
+import { projectSharedStateForPlayer } from "./projection";
 
 export class RoomServiceError extends Error {
   status: number;
@@ -59,63 +60,77 @@ function extractChoiceIndex(
   return typeof val === "number" && Number.isInteger(val) ? val : null;
 }
 
-async function buildSanitizedState(
+/**
+ * Builds a Broadcast-safe room state for both players in a room.
+ * Parallelizes independent Supabase queries with Promise.all.
+ * Strictly omits unrevealed answer_payloads and individual After Dark preferred tiers.
+ */
+export async function buildSharedSanitizedState(
   room: RoomRow,
   players: PlayerRow[],
-  meId: string,
-): Promise<SanitizedRoomState> {
-  const meRow = players.find((p) => p.id === meId);
-  if (!meRow) {
-    throw new RoomServiceError("Player session is no longer active.", 401);
-  }
-  const partnerRow = players.find((p) => p.id !== meId) ?? null;
-
-  const playerIds = players.map((p) => p.id);
-  const scores = await getRoomScores(room.id, playerIds);
-
-  let activeRound: SanitizedActiveRound | null = null;
-  let matchSummary: MatchSummary | null = null;
-
+): Promise<{
+  sharedState: SharedSanitizedRoomState;
+  choicesByPlayer: Record<string, number | null>;
+}> {
   const admin = getSupabaseAdminClient();
+  const playerIds = players.map((p) => p.id);
+  const publicPlayers = players.map((p) =>
+    toPublicPlayer(p, room.host_player_id),
+  );
+
+  let activeRound: SharedSanitizedRoomState["activeRound"] = null;
+  let matchSummary: MatchSummary | null = null;
+  let scores: Record<string, number> = {};
+  const choicesByPlayer: Record<string, number | null> = {};
 
   if (room.status === "playing" && room.current_round > 0) {
-    const { data: round } = await admin
-      .from("rounds")
-      .select("*")
-      .eq("room_id", room.id)
-      .eq("round_number", room.current_round)
-      .maybeSingle<RoundRow>();
+    const [scoresResult, roundResult] = await Promise.all([
+      getRoomScores(room.id, playerIds),
+      admin
+        .from("rounds")
+        .select("*")
+        .eq("room_id", room.id)
+        .eq("round_number", room.current_round)
+        .maybeSingle<RoundRow>(),
+    ]);
+    scores = scoresResult;
+    const round = roundResult.data;
 
     if (round) {
-      let prompt: SanitizedActiveRound["prompt"] = null;
-      if (round.prompt_id) {
-        const { data: q } = await admin
-          .from("questions")
-          .select("id, category, prompt_text, answer_type, options, intensity")
-          .eq("id", round.prompt_id)
-          .maybeSingle<
-            Pick<
-              QuestionRow,
-              | "id"
-              | "category"
-              | "prompt_text"
-              | "answer_type"
-              | "options"
-              | "intensity"
-            >
-          >();
-        if (q) {
-          prompt = q;
-        }
-      }
+      const [questionResult, subsResult, scoreEventsResult] = await Promise.all([
+        round.prompt_id
+          ? admin
+              .from("questions")
+              .select("id, category, prompt_text, answer_type, options, intensity")
+              .eq("id", round.prompt_id)
+              .maybeSingle<
+                Pick<
+                  QuestionRow,
+                  | "id"
+                  | "category"
+                  | "prompt_text"
+                  | "answer_type"
+                  | "options"
+                  | "intensity"
+                >
+              >()
+          : Promise.resolve({ data: null }),
+        admin
+          .from("submissions")
+          .select("*")
+          .eq("round_id", round.id)
+          .returns<SubmissionRow[]>(),
+        round.status === "revealed"
+          ? admin
+              .from("score_events")
+              .select("player_id, points")
+              .eq("round_id", round.id)
+              .returns<Pick<ScoreEventRow, "player_id" | "points">[]>()
+          : Promise.resolve({ data: [] as Pick<ScoreEventRow, "player_id" | "points">[] }),
+      ]);
 
-      const { data: roundSubs } = await admin
-        .from("submissions")
-        .select("*")
-        .eq("round_id", round.id)
-        .returns<SubmissionRow[]>();
-
-      const subs = roundSubs ?? [];
+      const prompt: SanitizedActiveRound["prompt"] = questionResult.data ?? null;
+      const subs = subsResult.data ?? [];
 
       let activeSubmissionStatus: SanitizedActiveRound["active_submission_status"] =
         "none";
@@ -136,21 +151,18 @@ async function buildSanitizedState(
         }
       }
 
-      const mySub = subs.find((s) => s.player_id === meRow.id);
-      const partnerSub = partnerRow
-        ? subs.find((s) => s.player_id === partnerRow.id)
-        : undefined;
+      const submittedPlayerIds = subs
+        .filter((s) => s.status === "submitted")
+        .map((s) => s.player_id);
 
-      // Strict Answer Privacy: never expose partner's choiceIndex before round.status === 'revealed'
-      const mySubmission: SanitizedActiveRound["mySubmission"] = {
-        hasSubmitted: Boolean(mySub && mySub.status === "submitted"),
-        choiceIndex: mySub ? extractChoiceIndex(mySub.answer_payload) : null,
-      };
-      const partnerSubmission: SanitizedActiveRound["partnerSubmission"] = {
-        hasSubmitted: Boolean(partnerSub && partnerSub.status === "submitted"),
-      };
+      for (const s of subs) {
+        choicesByPlayer[s.player_id] = extractChoiceIndex(s.answer_payload);
+      }
 
-      let reveal: SanitizedRevealData | null = null;
+      let reveal: NonNullable<
+        SharedSanitizedRoomState["activeRound"]
+      >["reveal"] = null;
+
       if (round.status === "revealed") {
         const choices: Record<string, number> = {};
         for (const sub of subs) {
@@ -160,34 +172,19 @@ async function buildSanitizedState(
           }
         }
 
-        const myChoice = choices[meRow.id];
-        const partnerChoice = partnerRow ? choices[partnerRow.id] : undefined;
-        const isMatch =
-          myChoice !== undefined &&
-          partnerChoice !== undefined &&
-          myChoice === partnerChoice;
+        const vals = Object.values(choices);
+        const isMatch = vals.length >= 2 && vals[0] === vals[1];
 
-        const { data: roundScoreEvents } = await admin
-          .from("score_events")
-          .select("player_id, points")
-          .eq("round_id", round.id)
-          .returns<Pick<ScoreEventRow, "player_id" | "points">[]>();
-
-        const evs = roundScoreEvents ?? [];
-        const pointsAwardedToMe = evs
-          .filter((e) => e.player_id === meRow.id)
-          .reduce((acc, e) => acc + e.points, 0);
-        const pointsAwardedToPartner = partnerRow
-          ? evs
-              .filter((e) => e.player_id === partnerRow.id)
-              .reduce((acc, e) => acc + e.points, 0)
-          : 0;
+        const pointsAwardedByPlayer: Record<string, number> = {};
+        for (const ev of scoreEventsResult.data ?? []) {
+          pointsAwardedByPlayer[ev.player_id] =
+            (pointsAwardedByPlayer[ev.player_id] ?? 0) + ev.points;
+        }
 
         reveal = {
           choices,
           isMatch,
-          pointsAwardedToMe,
-          pointsAwardedToPartner,
+          pointsAwardedByPlayer,
         };
       }
 
@@ -199,26 +196,31 @@ async function buildSanitizedState(
         active_player_id: round.active_player_id,
         prompt,
         active_submission_status: activeSubmissionStatus,
-        mySubmission,
-        partnerSubmission,
+        submittedPlayerIds,
         reveal,
       };
     }
   } else if (room.status === "completed") {
-    const { data: allRounds } = await admin
-      .from("rounds")
-      .select("id, status")
-      .eq("room_id", room.id)
-      .returns<Pick<RoundRow, "id" | "status">[]>();
+    const [scoresResult, allRoundsResult, scoredRoundsResult] =
+      await Promise.all([
+        getRoomScores(room.id, playerIds),
+        admin
+          .from("rounds")
+          .select("id, status")
+          .eq("room_id", room.id)
+          .returns<Pick<RoundRow, "id" | "status">[]>(),
+        admin
+          .from("score_events")
+          .select("round_id")
+          .eq("room_id", room.id)
+          .returns<Pick<ScoreEventRow, "round_id">[]>(),
+      ]);
 
-    const { data: scoredRounds } = await admin
-      .from("score_events")
-      .select("round_id")
-      .eq("room_id", room.id)
-      .returns<Pick<ScoreEventRow, "round_id">[]>();
-
-    const roundsList = allRounds ?? [];
-    const matchedRoundIds = new Set((scoredRounds ?? []).map((s) => s.round_id));
+    scores = scoresResult;
+    const roundsList = allRoundsResult.data ?? [];
+    const matchedRoundIds = new Set(
+      (scoredRoundsResult.data ?? []).map((s) => s.round_id),
+    );
 
     matchSummary = {
       roundsPlayed: roundsList.length,
@@ -228,53 +230,110 @@ async function buildSanitizedState(
       skippedCount: roundsList.filter((r) => r.status === "skipped").length,
       matchedCount: matchedRoundIds.size,
     };
+  } else {
+    scores = await getRoomScores(room.id, playerIds);
   }
 
   const afterDark =
     room.selected_mode === "after_dark"
       ? {
-          meConsented: Boolean(
-            meRow.age_confirmed &&
-              meRow.after_dark_opt_in &&
-              meRow.after_dark_tier,
-          ),
-          partnerConsented: Boolean(
-            partnerRow &&
-              partnerRow.age_confirmed &&
-              partnerRow.after_dark_opt_in &&
-              partnerRow.after_dark_tier,
-          ),
+          consentedPlayerIds: players
+            .filter(
+              (p) =>
+                p.age_confirmed &&
+                p.after_dark_opt_in &&
+                Boolean(p.after_dark_tier),
+            )
+            .map((p) => p.id),
           agreedTier: room.settings.after_dark_tier ?? null,
         }
       : null;
 
   return {
-    room: {
-      id: room.id,
-      code: room.code,
-      status: room.status,
-      host_player_id: room.host_player_id,
-      selected_mode: room.selected_mode,
-      current_round: room.current_round,
-      settings: room.settings,
-      expires_at: room.expires_at,
+    sharedState: {
+      room: {
+        id: room.id,
+        code: room.code,
+        status: room.status,
+        host_player_id: room.host_player_id,
+        selected_mode: room.selected_mode,
+        current_round: room.current_round,
+        settings: room.settings,
+        expires_at: room.expires_at,
+      },
+      players: publicPlayers,
+      scores,
+      activeRound,
+      matchSummary,
+      afterDark,
     },
-    me: toPublicPlayer(meRow, room.host_player_id),
-    partner: partnerRow
-      ? toPublicPlayer(partnerRow, room.host_player_id)
-      : null,
-    scores,
-    activeRound,
-    matchSummary,
-    afterDark,
+    choicesByPlayer,
   };
+}
+
+/**
+ * Fetches and builds the Broadcast-safe room state for a given roomId.
+ */
+export async function getSharedSanitizedRoomState(
+  roomId: string,
+): Promise<SharedSanitizedRoomState | null> {
+  const admin = getSupabaseAdminClient();
+  const [roomRes, playersRes] = await Promise.all([
+    admin
+      .from("rooms")
+      .select("*")
+      .eq("id", roomId)
+      .neq("status", "closed")
+      .maybeSingle<RoomRow>(),
+    admin
+      .from("players")
+      .select("*")
+      .eq("room_id", roomId)
+      .order("connected_at", { ascending: true })
+      .returns<PlayerRow[]>(),
+  ]);
+
+  if (!roomRes.data || !playersRes.data) return null;
+  const { sharedState } = await buildSharedSanitizedState(
+    roomRes.data,
+    playersRes.data,
+  );
+  return sharedState;
+}
+
+export async function buildPlayerAndSharedState(
+  room: RoomRow,
+  players: PlayerRow[],
+  meId: string,
+): Promise<{
+  state: SanitizedRoomState;
+  sharedState: SharedSanitizedRoomState;
+}> {
+  const { sharedState, choicesByPlayer } = await buildSharedSanitizedState(
+    room,
+    players,
+  );
+  const projected = projectSharedStateForPlayer(
+    sharedState,
+    meId,
+    choicesByPlayer[meId] ?? null,
+    sharedState.activeRound?.id ?? null,
+  );
+  if (!projected) {
+    throw new RoomServiceError("Player session is no longer active.", 401);
+  }
+  return { state: projected, sharedState };
 }
 
 export async function createRoom(input: {
   nickname: string;
   avatarKey: string;
   playStyle: PlayStyle;
-}): Promise<{ state: SanitizedRoomState; session: PlayerSession }> {
+}): Promise<{
+  state: SanitizedRoomState;
+  sharedState: SharedSanitizedRoomState;
+  session: PlayerSession;
+}> {
   const nickname = input.nickname.trim();
   if (!nickname || nickname.length > 20) {
     throw new RoomServiceError("Nickname must be between 1 and 20 characters.");
@@ -356,17 +415,23 @@ export async function createRoom(input: {
     session_id: sessionId,
   };
 
-  return {
-    state: await buildSanitizedState(updatedRoom, [hostPlayer], hostPlayer.id),
-    session,
-  };
+  const { state, sharedState } = await buildPlayerAndSharedState(
+    updatedRoom,
+    [hostPlayer],
+    hostPlayer.id,
+  );
+  return { state, sharedState, session };
 }
 
 export async function joinRoom(input: {
   code: string;
   nickname: string;
   avatarKey: string;
-}): Promise<{ state: SanitizedRoomState; session: PlayerSession }> {
+}): Promise<{
+  state: SanitizedRoomState;
+  sharedState: SharedSanitizedRoomState;
+  session: PlayerSession;
+}> {
   const code = normalizeRoomCode(input.code);
   const nickname = input.nickname.trim();
 
@@ -397,7 +462,7 @@ export async function joinRoom(input: {
 
   if (new Date(room.expires_at).getTime() <= Date.now()) {
     await admin.from("rooms").update({ status: "closed" }).eq("id", room.id);
-    throw new RoomServiceError("Room expired.", 404);
+    throw new RoomServiceError("Room not found or expired.", 404);
   }
 
   if (room.status !== "lobby") {
@@ -419,30 +484,32 @@ export async function joinRoom(input: {
   }
 
   const sessionId = crypto.randomUUID();
-  const { data: joinedPlayer, error: insertErr } = await admin
-    .from("players")
-    .insert({
-      room_id: room.id,
-      session_id: sessionId,
-      nickname,
-      avatar_key: input.avatarKey,
-      ready: false,
-    })
-    .select("*")
-    .single<PlayerRow>();
+  const [insertRes, refreshedRoomRes] = await Promise.all([
+    admin
+      .from("players")
+      .insert({
+        room_id: room.id,
+        session_id: sessionId,
+        nickname,
+        avatar_key: input.avatarKey,
+        ready: false,
+      })
+      .select("*")
+      .single<PlayerRow>(),
+    admin
+      .from("rooms")
+      .update({ expires_at: getExpiryIso() })
+      .eq("id", room.id)
+      .select("*")
+      .single<RoomRow>(),
+  ]);
 
-  if (insertErr || !joinedPlayer) {
+  if (insertRes.error || !insertRes.data) {
     throw new RoomServiceError("Failed to join room.", 500);
   }
 
-  const { data: refreshedRoom } = await admin
-    .from("rooms")
-    .update({ expires_at: getExpiryIso() })
-    .eq("id", room.id)
-    .select("*")
-    .single<RoomRow>();
-
-  const finalRoom = refreshedRoom ?? room;
+  const joinedPlayer = insertRes.data;
+  const finalRoom = refreshedRoomRes.data ?? room;
   const allPlayers = [...existingPlayers, joinedPlayer];
 
   const session: PlayerSession = {
@@ -451,10 +518,12 @@ export async function joinRoom(input: {
     session_id: sessionId,
   };
 
-  return {
-    state: await buildSanitizedState(finalRoom, allPlayers, joinedPlayer.id),
-    session,
-  };
+  const { state, sharedState } = await buildPlayerAndSharedState(
+    finalRoom,
+    allPlayers,
+    joinedPlayer.id,
+  );
+  return { state, sharedState, session };
 }
 
 export async function verifyRoomMembership(session: PlayerSession): Promise<{
@@ -464,32 +533,35 @@ export async function verifyRoomMembership(session: PlayerSession): Promise<{
 }> {
   const admin = getSupabaseAdminClient();
 
-  const { data: room, error: roomErr } = await admin
-    .from("rooms")
-    .select("*")
-    .eq("id", session.room_id)
-    .neq("status", "closed")
-    .maybeSingle<RoomRow>();
+  const [roomRes, playersRes] = await Promise.all([
+    admin
+      .from("rooms")
+      .select("*")
+      .eq("id", session.room_id)
+      .neq("status", "closed")
+      .maybeSingle<RoomRow>(),
+    admin
+      .from("players")
+      .select("*")
+      .eq("room_id", session.room_id)
+      .order("connected_at", { ascending: true })
+      .returns<PlayerRow[]>(),
+  ]);
 
-  if (roomErr || !room) {
+  if (roomRes.error || !roomRes.data) {
     throw new RoomServiceError("Room not found or expired.", 404);
   }
+  const room = roomRes.data;
 
   if (new Date(room.expires_at).getTime() <= Date.now()) {
     await admin.from("rooms").update({ status: "closed" }).eq("id", room.id);
     throw new RoomServiceError("Room expired.", 404);
   }
 
-  const { data: players, error: playersErr } = await admin
-    .from("players")
-    .select("*")
-    .eq("room_id", room.id)
-    .order("connected_at", { ascending: true })
-    .returns<PlayerRow[]>();
-
-  if (playersErr || !players) {
+  if (playersRes.error || !playersRes.data) {
     throw new RoomServiceError("Failed to load room players.", 500);
   }
+  const players = playersRes.data;
 
   const me = players.find(
     (p) => p.id === session.player_id && p.session_id === session.session_id,
@@ -501,32 +573,41 @@ export async function verifyRoomMembership(session: PlayerSession): Promise<{
   return { room, players, me };
 }
 
+export async function getAuthorizedRoomWithShared(
+  session: PlayerSession,
+): Promise<{
+  state: SanitizedRoomState;
+  sharedState: SharedSanitizedRoomState;
+}> {
+  const admin = getSupabaseAdminClient();
+  const { room, players, me } = await verifyRoomMembership(session);
+  const nowIso = new Date().toISOString();
+
+  const [result] = await Promise.all([
+    buildPlayerAndSharedState(room, players, me.id),
+    admin.from("players").update({ last_seen_at: nowIso }).eq("id", me.id),
+    admin.from("rooms").update({ expires_at: getExpiryIso() }).eq("id", room.id),
+  ]);
+
+  return result;
+}
+
 export async function getAuthorizedRoomState(
   session: PlayerSession,
 ): Promise<SanitizedRoomState> {
-  const admin = getSupabaseAdminClient();
-  const { room, players, me } = await verifyRoomMembership(session);
-
-  const nowIso = new Date().toISOString();
-  await admin
-    .from("players")
-    .update({ last_seen_at: nowIso })
-    .eq("id", me.id);
-
-  await admin
-    .from("rooms")
-    .update({ expires_at: getExpiryIso() })
-    .eq("id", room.id);
-
-  return buildSanitizedState(room, players, me.id);
+  const { state } = await getAuthorizedRoomWithShared(session);
+  return state;
 }
 
 export async function setPlayerReady(
   session: PlayerSession,
   ready: boolean,
-): Promise<SanitizedRoomState> {
+): Promise<{
+  state: SanitizedRoomState;
+  sharedState: SharedSanitizedRoomState;
+}> {
   const admin = getSupabaseAdminClient();
-  const { room, me } = await verifyRoomMembership(session);
+  const { room, players, me } = await verifyRoomMembership(session);
 
   if (room.status !== "lobby") {
     throw new RoomServiceError(
@@ -536,34 +617,31 @@ export async function setPlayerReady(
   }
 
   const nowIso = new Date().toISOString();
-  const { error: updateErr } = await admin
-    .from("players")
-    .update({ ready, last_seen_at: nowIso })
-    .eq("id", me.id);
+  const [playerUpdateRes] = await Promise.all([
+    admin
+      .from("players")
+      .update({ ready, last_seen_at: nowIso })
+      .eq("id", me.id),
+    admin.from("rooms").update({ expires_at: getExpiryIso() }).eq("id", room.id),
+  ]);
 
-  if (updateErr) {
+  if (playerUpdateRes.error) {
     throw new RoomServiceError("Failed to update ready state.", 500);
   }
 
-  await admin
-    .from("rooms")
-    .update({ expires_at: getExpiryIso() })
-    .eq("id", room.id);
-
-  const { data: refreshedPlayers } = await admin
-    .from("players")
-    .select("*")
-    .eq("room_id", room.id)
-    .order("connected_at", { ascending: true })
-    .returns<PlayerRow[]>();
-
-  return buildSanitizedState(room, refreshedPlayers ?? [me], me.id);
+  const updatedPlayers = players.map((p) =>
+    p.id === me.id ? { ...p, ready, last_seen_at: nowIso } : p,
+  );
+  return buildPlayerAndSharedState(room, updatedPlayers, me.id);
 }
 
 export async function updateRoomSettings(
   session: PlayerSession,
   patch: { rounds?: RoundCount; play_style?: PlayStyle },
-): Promise<SanitizedRoomState> {
+): Promise<{
+  state: SanitizedRoomState;
+  sharedState: SharedSanitizedRoomState;
+}> {
   const admin = getSupabaseAdminClient();
   const { room, players, me } = await verifyRoomMembership(session);
 
@@ -599,12 +677,14 @@ export async function updateRoomSettings(
     throw new RoomServiceError("Failed to update room settings.", 500);
   }
 
-  return buildSanitizedState(updatedRoom, players, me.id);
+  return buildPlayerAndSharedState(updatedRoom, players, me.id);
 }
 
-export async function leaveRoom(
-  session: PlayerSession,
-): Promise<{ roomId: string; remainingPlayerId: string | null }> {
+export async function leaveRoom(session: PlayerSession): Promise<{
+  roomId: string;
+  remainingPlayerId: string | null;
+  sharedState: SharedSanitizedRoomState | null;
+}> {
   const admin = getSupabaseAdminClient();
   const { room, players, me } = await verifyRoomMembership(session);
 
@@ -613,16 +693,28 @@ export async function leaveRoom(
   const remaining = players.filter((p) => p.id !== me.id);
   if (remaining.length === 0) {
     await admin.from("rooms").update({ status: "closed" }).eq("id", room.id);
-    return { roomId: room.id, remainingPlayerId: null };
+    return { roomId: room.id, remainingPlayerId: null, sharedState: null };
   }
 
   const nextHost = remaining[0];
+  let updatedRoom = room;
   if (room.host_player_id === me.id && nextHost) {
-    await admin
+    const { data } = await admin
       .from("rooms")
       .update({ host_player_id: nextHost.id })
-      .eq("id", room.id);
+      .eq("id", room.id)
+      .select("*")
+      .single<RoomRow>();
+    if (data) updatedRoom = data;
   }
 
-  return { roomId: room.id, remainingPlayerId: nextHost?.id ?? null };
+  const { sharedState } = await buildSharedSanitizedState(
+    updatedRoom,
+    remaining,
+  );
+  return {
+    roomId: room.id,
+    remainingPlayerId: nextHost?.id ?? null,
+    sharedState,
+  };
 }

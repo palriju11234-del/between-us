@@ -18,14 +18,14 @@ export async function POST(request: Request) {
     const playStyle: PlayStyle =
       body.playStyle === "long_distance" ? "long_distance" : "same_room";
 
-    const { state, session } = await createRoom({
+    const { state, sharedState, session } = await createRoom({
       nickname,
       avatarKey,
       playStyle,
     });
 
     await setSessionCookie(session);
-    return NextResponse.json({ state }, { status: 201 });
+    return NextResponse.json({ state, sharedState }, { status: 201 });
   } catch (err) {
     return handleRoomRouteError(err);
   }

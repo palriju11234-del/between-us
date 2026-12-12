@@ -12,7 +12,10 @@ import {
   TextInput,
 } from "@/components/ui";
 import { broadcastRoomUpdatedOnce } from "@/lib/modules/realtime/lobby";
-import type { SanitizedRoomState } from "@/lib/supabase/types";
+import type {
+  SanitizedRoomState,
+  SharedSanitizedRoomState,
+} from "@/lib/supabase/types";
 
 function JoinRoomForm() {
   const router = useRouter();
@@ -68,6 +71,7 @@ function JoinRoomForm() {
 
       const data = (await res.json()) as {
         state?: SanitizedRoomState;
+        sharedState?: SharedSanitizedRoomState;
         error?: string;
       };
 
@@ -76,7 +80,11 @@ function JoinRoomForm() {
         return;
       }
 
-      await broadcastRoomUpdatedOnce(data.state.room.id, data.state.me.id);
+      await broadcastRoomUpdatedOnce(
+        data.state.room.id,
+        data.state.me.id,
+        data.sharedState,
+      );
       router.push("/lobby");
     } catch {
       setCodeError("Network error. Please check your connection and try again.");

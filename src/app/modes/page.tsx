@@ -14,11 +14,15 @@ import {
   CORE_MODES,
   type GameModeSpec,
 } from "@/lib/mock-data";
+import { projectSharedStateForPlayer } from "@/lib/modules/rooms/projection";
 import {
   subscribeToRoomLobby,
   type LobbyRealtimeHandle,
 } from "@/lib/modules/realtime/lobby";
-import type { SanitizedRoomState } from "@/lib/supabase/types";
+import type {
+  SanitizedRoomState,
+  SharedSanitizedRoomState,
+} from "@/lib/supabase/types";
 
 const MODE_ID_MAP: Record<string, "truth_or_dare" | "know_me" | "this_or_that"> = {
   "truth-or-dare": "truth_or_dare",
@@ -87,8 +91,23 @@ function ModesContent() {
     const handle = subscribeToRoomLobby({
       roomId,
       playerId: myId,
-      onRoomUpdate: () => {
-        void fetchRoomState();
+      onRoomUpdate: (sharedState) => {
+        if (sharedState) {
+          setRoomState((prev) => {
+            if (!prev) return prev;
+            const projected = projectSharedStateForPlayer(sharedState, prev.me.id);
+            if (
+              projected &&
+              (projected.room.status === "playing" ||
+                projected.room.status === "completed")
+            ) {
+              router.push("/play");
+            }
+            return projected ?? prev;
+          });
+        } else {
+          void fetchRoomState();
+        }
       },
       onPresenceChange: () => {},
     });
@@ -97,7 +116,7 @@ function ModesContent() {
       realtimeRef.current = null;
       handle.unsubscribe();
     };
-  }, [roomId, myId, fetchRoomState]);
+  }, [roomId, myId, fetchRoomState, router]);
 
   function openModeSheet(mode: GameModeSpec) {
     setErrorMsg(null);
@@ -127,6 +146,7 @@ function ModesContent() {
 
       const data = (await res.json()) as {
         state?: SanitizedRoomState;
+        sharedState?: SharedSanitizedRoomState;
         error?: string;
       };
 
@@ -135,7 +155,7 @@ function ModesContent() {
         return;
       }
 
-      await realtimeRef.current?.notifyRoomUpdated();
+      await realtimeRef.current?.notifyRoomUpdated(data.sharedState);
       router.push("/play");
     } catch {
       setErrorMsg("Network error. Please try again.");

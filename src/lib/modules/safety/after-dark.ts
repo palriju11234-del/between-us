@@ -2,7 +2,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/server";
 import type { PlayerSession } from "@/lib/modules/players/session";
 import { pickRandomUnusedPrompt } from "@/lib/modules/prompts/service";
 import {
-  getAuthorizedRoomState,
+  getAuthorizedRoomWithShared,
   RoomServiceError,
   verifyRoomMembership,
 } from "@/lib/modules/rooms/service";
@@ -11,6 +11,7 @@ import type {
   AfterDarkTier,
   RoundRow,
   SanitizedRoomState,
+  SharedSanitizedRoomState,
   SubmissionRow,
 } from "@/lib/supabase/types";
 
@@ -25,6 +26,11 @@ const NUM_TO_TIER: Record<1 | 2 | 3, AfterDarkTier> = {
   2: "desire",
   3: "unfiltered",
 };
+
+export interface AfterDarkActionResult {
+  state: SanitizedRoomState;
+  sharedState: SharedSanitizedRoomState;
+}
 
 export function parseTierNumber(val: unknown): 1 | 2 | 3 | null {
   if (val === 1 || val === "temptation") return 1;
@@ -78,13 +84,9 @@ async function createAfterDarkRound(params: {
   }
 }
 
-/**
- * Host-only: enters the After Dark 18+ Consent Gate (current_round = 0).
- * Resets both players' consent flags so each must opt in independently.
- */
 export async function enterAfterDarkGate(
   session: PlayerSession,
-): Promise<SanitizedRoomState> {
+): Promise<AfterDarkActionResult> {
   const admin = getSupabaseAdminClient();
   const { room, players, me } = await verifyRoomMembership(session);
 
@@ -98,40 +100,35 @@ export async function enterAfterDarkGate(
     throw new RoomServiceError("Both players must be Ready first.", 409);
   }
 
-  await admin.from("rounds").delete().eq("room_id", room.id);
+  await Promise.all([
+    admin.from("rounds").delete().eq("room_id", room.id),
+    admin
+      .from("players")
+      .update({
+        age_confirmed: false,
+        after_dark_opt_in: false,
+        after_dark_tier: null,
+      })
+      .eq("room_id", room.id),
+    admin
+      .from("rooms")
+      .update({
+        status: "playing",
+        selected_mode: "after_dark",
+        current_round: 0,
+        settings: { ...room.settings, after_dark_tier: null },
+        expires_at: getExpiryIso(),
+      })
+      .eq("id", room.id),
+  ]);
 
-  await admin
-    .from("players")
-    .update({
-      age_confirmed: false,
-      after_dark_opt_in: false,
-      after_dark_tier: null,
-    })
-    .eq("room_id", room.id);
-
-  await admin
-    .from("rooms")
-    .update({
-      status: "playing",
-      selected_mode: "after_dark",
-      current_round: 0,
-      settings: { ...room.settings, after_dark_tier: null },
-      expires_at: getExpiryIso(),
-    })
-    .eq("id", room.id);
-
-  return getAuthorizedRoomState(session);
+  return getAuthorizedRoomWithShared(session);
 }
 
-/**
- * Independent 18+ consent & tier selection.
- * A player can only update their own consent row.
- * Once both opt in, server resolves agreedTier = min(p1Tier, p2Tier) anonymously.
- */
 export async function submitAfterDarkConsent(
   session: PlayerSession,
   input: { ageConfirmed: boolean; optIn: boolean; preferredTier: 1 | 2 | 3 },
-): Promise<SanitizedRoomState> {
+): Promise<AfterDarkActionResult> {
   const admin = getSupabaseAdminClient();
   const { room, me } = await verifyRoomMembership(session);
 
@@ -156,7 +153,6 @@ export async function submitAfterDarkConsent(
     })
     .eq("id", me.id);
 
-  // Re-fetch both players to check mutual consent
   const { players: refreshedPlayers } = await verifyRoomMembership(session);
   const bothConsented =
     refreshedPlayers.length === 2 &&
@@ -174,34 +170,32 @@ export async function submitAfterDarkConsent(
     const agreedNum = Math.min(t1, t2) as 1 | 2 | 3;
     const agreedTier = NUM_TO_TIER[agreedNum];
 
-    await admin
-      .from("rooms")
-      .update({
-        current_round: 1,
-        settings: { ...room.settings, after_dark_tier: agreedTier },
-        expires_at: getExpiryIso(),
-      })
-      .eq("id", room.id);
-
-    await createAfterDarkRound({
-      roomId: room.id,
-      roundNumber: 1,
-      maxIntensity: agreedNum,
-      activePlayerId: room.host_player_id ?? refreshedPlayers[0]!.id,
-      distanceFriendlyOnly: room.settings.play_style === "long_distance",
-    });
+    await Promise.all([
+      admin
+        .from("rooms")
+        .update({
+          current_round: 1,
+          settings: { ...room.settings, after_dark_tier: agreedTier },
+          expires_at: getExpiryIso(),
+        })
+        .eq("id", room.id),
+      createAfterDarkRound({
+        roomId: room.id,
+        roundNumber: 1,
+        maxIntensity: agreedNum,
+        activePlayerId: room.host_player_id ?? refreshedPlayers[0]!.id,
+        distanceFriendlyOnly: room.settings.play_style === "long_distance",
+      }),
+    ]);
   }
 
-  return getAuthorizedRoomState(session);
+  return getAuthorizedRoomWithShared(session);
 }
 
-/**
- * Allows either player at any time to adjust/lower the comfort tier with zero penalty.
- */
 export async function changeAfterDarkLevel(
   session: PlayerSession,
   preferredTier: 1 | 2 | 3,
-): Promise<SanitizedRoomState> {
+): Promise<AfterDarkActionResult> {
   const admin = getSupabaseAdminClient();
   const { room, me } = await verifyRoomMembership(session);
 
@@ -235,51 +229,40 @@ export async function changeAfterDarkLevel(
       .eq("id", room.id);
   }
 
-  return getAuthorizedRoomState(session);
+  return getAuthorizedRoomWithShared(session);
 }
 
-/**
- * Allows either player to immediately exit After Dark mode.
- * Resets consent flags, clears intimate round history, and returns to mode selection neutrally.
- */
 export async function exitAfterDarkMode(
   session: PlayerSession,
-): Promise<SanitizedRoomState> {
+): Promise<AfterDarkActionResult> {
   const admin = getSupabaseAdminClient();
   const { room } = await verifyRoomMembership(session);
 
-  await admin.from("rounds").delete().eq("room_id", room.id);
+  await Promise.all([
+    admin.from("rounds").delete().eq("room_id", room.id),
+    admin
+      .from("players")
+      .update({
+        age_confirmed: false,
+        after_dark_opt_in: false,
+        after_dark_tier: null,
+      })
+      .eq("room_id", room.id),
+    admin
+      .from("rooms")
+      .update({
+        status: "lobby",
+        selected_mode: null,
+        current_round: 0,
+        settings: { ...room.settings, after_dark_tier: null },
+        expires_at: getExpiryIso(),
+      })
+      .eq("id", room.id),
+  ]);
 
-  await admin
-    .from("players")
-    .update({
-      age_confirmed: false,
-      after_dark_opt_in: false,
-      after_dark_tier: null,
-    })
-    .eq("room_id", room.id);
-
-  await admin
-    .from("rooms")
-    .update({
-      status: "lobby",
-      selected_mode: null,
-      current_round: 0,
-      settings: { ...room.settings, after_dark_tier: null },
-      expires_at: getExpiryIso(),
-    })
-    .eq("id", room.id);
-
-  return getAuthorizedRoomState(session);
+  return getAuthorizedRoomWithShared(session);
 }
 
-/**
- * Resolves an After Dark round:
- * - 'complete_challenge': active player marks optional challenge done (awaits partner confirm)
- * - 'confirm_challenge': partner confirms mutual agreement & awards +10 pts
- * - 'complete_discussion': marks discussion prompt completed (0 pts)
- * - 'skip': zero-penalty skip (always allowed)
- */
 export async function resolveAfterDarkRound(
   session: PlayerSession,
   action:
@@ -287,7 +270,7 @@ export async function resolveAfterDarkRound(
     | "confirm_challenge"
     | "complete_discussion"
     | "skip",
-): Promise<SanitizedRoomState> {
+): Promise<AfterDarkActionResult> {
   const admin = getSupabaseAdminClient();
   const { room, me } = await verifyRoomMembership(session);
 
@@ -306,25 +289,27 @@ export async function resolveAfterDarkRound(
     throw new RoomServiceError("Current round not found.", 404);
   }
   if (round.status === "completed" || round.status === "skipped") {
-    return getAuthorizedRoomState(session);
+    return getAuthorizedRoomWithShared(session);
   }
 
   const activePlayerId = round.active_player_id ?? me.id;
 
   if (action === "skip") {
-    await admin.from("submissions").upsert(
-      {
-        round_id: round.id,
-        player_id: activePlayerId,
-        status: "skipped",
-      },
-      { onConflict: "round_id,player_id" },
-    );
-    await admin
-      .from("rounds")
-      .update({ status: "skipped", revealed_at: new Date().toISOString() })
-      .eq("id", round.id);
-    return getAuthorizedRoomState(session);
+    await Promise.all([
+      admin.from("submissions").upsert(
+        {
+          round_id: round.id,
+          player_id: activePlayerId,
+          status: "skipped",
+        },
+        { onConflict: "round_id,player_id" },
+      ),
+      admin
+        .from("rounds")
+        .update({ status: "skipped", revealed_at: new Date().toISOString() })
+        .eq("id", round.id),
+    ]);
+    return getAuthorizedRoomWithShared(session);
   }
 
   if (action === "complete_discussion") {
@@ -332,12 +317,15 @@ export async function resolveAfterDarkRound(
       .from("rounds")
       .update({ status: "completed", revealed_at: new Date().toISOString() })
       .eq("id", round.id);
-    return getAuthorizedRoomState(session);
+    return getAuthorizedRoomWithShared(session);
   }
 
   if (action === "complete_challenge") {
     if (me.id !== activePlayerId) {
-      throw new RoomServiceError("Only the active player can mark complete.", 403);
+      throw new RoomServiceError(
+        "Only the active player can mark complete.",
+        403,
+      );
     }
     await admin.from("submissions").upsert(
       {
@@ -347,10 +335,9 @@ export async function resolveAfterDarkRound(
       },
       { onConflict: "round_id,player_id" },
     );
-    return getAuthorizedRoomState(session);
+    return getAuthorizedRoomWithShared(session);
   }
 
-  // confirm_challenge
   if (me.id === activePlayerId) {
     throw new RoomServiceError("Partner must confirm completion.", 403);
   }
@@ -366,30 +353,27 @@ export async function resolveAfterDarkRound(
     throw new RoomServiceError("Waiting for partner to complete first.", 409);
   }
 
-  await admin
-    .from("submissions")
-    .update({ status: "confirmed" })
-    .eq("id", sub.id);
+  await Promise.all([
+    admin.from("submissions").update({ status: "confirmed" }).eq("id", sub.id),
+    awardPoints({
+      roomId: room.id,
+      roundId: round.id,
+      playerId: activePlayerId,
+      points: POINTS_PER_COMPLETION,
+      reason: "after_dark_completed",
+    }),
+    admin
+      .from("rounds")
+      .update({ status: "completed", revealed_at: new Date().toISOString() })
+      .eq("id", round.id),
+  ]);
 
-  await awardPoints({
-    roomId: room.id,
-    roundId: round.id,
-    playerId: activePlayerId,
-    points: POINTS_PER_COMPLETION,
-    reason: "after_dark_completed",
-  });
-
-  await admin
-    .from("rounds")
-    .update({ status: "completed", revealed_at: new Date().toISOString() })
-    .eq("id", round.id);
-
-  return getAuthorizedRoomState(session);
+  return getAuthorizedRoomWithShared(session);
 }
 
 export async function advanceAfterDarkRound(
   session: PlayerSession,
-): Promise<SanitizedRoomState> {
+): Promise<AfterDarkActionResult> {
   const admin = getSupabaseAdminClient();
   const { room, players } = await verifyRoomMembership(session);
 
@@ -416,7 +400,7 @@ export async function advanceAfterDarkRound(
       .from("rooms")
       .update({ status: "completed", expires_at: getExpiryIso() })
       .eq("id", room.id);
-    return getAuthorizedRoomState(session);
+    return getAuthorizedRoomWithShared(session);
   }
 
   const nextRoundNumber = room.current_round + 1;
@@ -429,18 +413,19 @@ export async function advanceAfterDarkRound(
   const agreedTier = room.settings.after_dark_tier ?? "temptation";
   const maxIntensity = TIER_TO_NUM[agreedTier];
 
-  await admin
-    .from("rooms")
-    .update({ current_round: nextRoundNumber, expires_at: getExpiryIso() })
-    .eq("id", room.id);
+  await Promise.all([
+    admin
+      .from("rooms")
+      .update({ current_round: nextRoundNumber, expires_at: getExpiryIso() })
+      .eq("id", room.id),
+    createAfterDarkRound({
+      roomId: room.id,
+      roundNumber: nextRoundNumber,
+      maxIntensity,
+      activePlayerId: nextActivePlayerId,
+      distanceFriendlyOnly: room.settings.play_style === "long_distance",
+    }),
+  ]);
 
-  await createAfterDarkRound({
-    roomId: room.id,
-    roundNumber: nextRoundNumber,
-    maxIntensity,
-    activePlayerId: nextActivePlayerId,
-    distanceFriendlyOnly: room.settings.play_style === "long_distance",
-  });
-
-  return getAuthorizedRoomState(session);
+  return getAuthorizedRoomWithShared(session);
 }

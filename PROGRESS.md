@@ -10,6 +10,10 @@
   - **Milestone 4 (Know Me + This or That):** `0004` atomic `submit_simultaneous_answer` RPC, strict pre-reveal answer privacy, simultaneous Reveal screen, and ephemeral Broadcast reactions (`😂`, `😳`, `🔥`, `❤️`).
   - **Milestone 5 (Safety + After Dark 18+):** `0005` `purge_expired_rooms()` cleanup RPC, independent 18+ age gate & opt-in, anonymous lower-tier resolution, `data-theme="after-dark"`, Persistent Safety Bar (`Skip`, `Change Level`, `Exit Mode`), and partner-disconnected recovery.
   - **Milestone 6 (Production Readiness):** Added security headers + CSP in `next.config.ts`, updated shareable `metadata` (`"Between Us"` / `"Two phones. One connection. Zero boredom."`) + OpenGraph/Twitter tags in `src/app/layout.tsx`, audited cookies & server-only secrets, updated `.env.example`, and documented Vercel deployment + ordered migrations in `README.md`.
+  - **Sync Latency Optimization:**
+    - Added `SharedSanitizedRoomState` (`src/lib/supabase/types.ts`), `buildSharedSanitizedState` / `getSharedSanitizedRoomState` (`src/lib/modules/rooms/service.ts`), and `projectSharedStateForPlayer` (`src/lib/modules/rooms/projection.ts`).
+    - All mutating `/api/rooms/*` and `/api/game/*` routes now return `{ state, sharedState }`; clients attach `sharedState` to Supabase Realtime `room_updated` broadcasts so receiving devices update directly without an extra `GET /api/rooms/state` round-trip (`GET /api/rooms/state` is kept for initial load and `visibilitychange` reconnects).
+    - Parallelized independent Supabase queries (`rooms`, `players`, `rounds`, `questions`, `submissions`, `score_events`) with `Promise.all` across `rooms/service.ts`, `truth-or-dare.ts`, `match.ts`, and `after-dark.ts`.
 - **Remaining:**
   - Deploy to Vercel and run two-phone production smoke tests.
 

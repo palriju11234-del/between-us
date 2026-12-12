@@ -25,8 +25,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const state = await changeAfterDarkLevel(session, tier);
-    return NextResponse.json({ state }, { status: 200 });
+    const { state, sharedState } = await changeAfterDarkLevel(session, tier);
+    return NextResponse.json({ state, sharedState }, { status: 200 });
   } catch (err) {
     return handleRoomRouteError(err);
   }

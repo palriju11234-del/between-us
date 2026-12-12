@@ -1,4 +1,5 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
+import type { SharedSanitizedRoomState } from "@/lib/supabase/types";
 
 export type ReactionEmoji = "😂" | "😳" | "🔥" | "❤️";
 
@@ -9,27 +10,26 @@ export interface EphemeralReaction {
 }
 
 export interface LobbyRealtimeHandle {
-  notifyRoomUpdated: () => Promise<void>;
+  notifyRoomUpdated: (sharedState?: SharedSanitizedRoomState) => Promise<void>;
   sendReaction: (emoji: ReactionEmoji) => Promise<void>;
   unsubscribe: () => void;
 }
 
 /**
  * Subscribes to a room's Supabase Realtime Presence + Broadcast channel.
- * Realtime messages act as notifications only; callers re-fetch authoritative state.
+ * Broadcasts carry sanitized SharedSanitizedRoomState so receiving clients
+ * update immediately without an extra GET /api/rooms/state round-trip.
  */
 export function subscribeToRoomLobby(params: {
   roomId: string;
   playerId: string;
-  onRoomUpdate: () => void;
+  onRoomUpdate: (sharedState?: SharedSanitizedRoomState) => void;
   onPresenceChange: (onlinePlayerIds: Set<string>) => void;
   onReaction?: (reaction: EphemeralReaction) => void;
 }): LobbyRealtimeHandle {
   const supabase = getSupabaseBrowserClient();
   const channelName = `room:${params.roomId}`;
 
-  // Remove any stale channel with the same topic (e.g. from React Strict Mode double-mount)
-  // before attaching .on() callbacks, since Supabase forbids .on() after .subscribe().
   const existing = supabase
     .getChannels()
     .find((ch) => ch.topic === `realtime:${channelName}`);
@@ -52,8 +52,9 @@ export function subscribeToRoomLobby(params: {
   };
 
   channel
-    .on("broadcast", { event: "room_updated" }, () => {
-      params.onRoomUpdate();
+    .on("broadcast", { event: "room_updated" }, ({ payload }) => {
+      const p = payload as { state?: SharedSanitizedRoomState } | undefined;
+      params.onRoomUpdate(p?.state);
     })
     .on("broadcast", { event: "reaction" }, ({ payload }) => {
       if (!params.onReaction || !payload) return;
@@ -75,11 +76,9 @@ export function subscribeToRoomLobby(params: {
     })
     .on("presence", { event: "join" }, () => {
       emitPresence();
-      params.onRoomUpdate();
     })
     .on("presence", { event: "leave" }, () => {
       emitPresence();
-      params.onRoomUpdate();
     })
     .subscribe(async (status) => {
       if (status === "SUBSCRIBED") {
@@ -91,11 +90,15 @@ export function subscribeToRoomLobby(params: {
     });
 
   return {
-    notifyRoomUpdated: async () => {
+    notifyRoomUpdated: async (sharedState?: SharedSanitizedRoomState) => {
       await channel.send({
         type: "broadcast",
         event: "room_updated",
-        payload: { by: params.playerId, at: Date.now() },
+        payload: {
+          by: params.playerId,
+          at: Date.now(),
+          state: sharedState,
+        },
       });
     },
     sendReaction: async (emoji: ReactionEmoji) => {
@@ -111,7 +114,6 @@ export function subscribeToRoomLobby(params: {
       });
     },
     unsubscribe: () => {
-      // Remove synchronously so React Strict Mode remount gets a clean channel
       void supabase.removeChannel(channel);
     },
   };
@@ -123,6 +125,7 @@ export function subscribeToRoomLobby(params: {
 export async function broadcastRoomUpdatedOnce(
   roomId: string,
   playerId: string,
+  sharedState?: SharedSanitizedRoomState,
 ): Promise<void> {
   try {
     const supabase = getSupabaseBrowserClient();
@@ -135,7 +138,7 @@ export async function broadcastRoomUpdatedOnce(
           await channel.send({
             type: "broadcast",
             event: "room_updated",
-            payload: { by: playerId, at: Date.now() },
+            payload: { by: playerId, at: Date.now(), state: sharedState },
           });
           resolve();
         }

@@ -157,6 +157,41 @@ export interface SanitizedAfterDarkState {
   agreedTier: AfterDarkTier | null;
 }
 
+export interface SharedSanitizedRoomState {
+  room: {
+    id: string;
+    code: string;
+    status: RoomStatus;
+    host_player_id: string | null;
+    selected_mode: GameModeId | null;
+    current_round: number;
+    settings: RoomSettings;
+    expires_at: string;
+  };
+  players: PublicPlayer[];
+  scores: Record<string, number>;
+  activeRound: {
+    id: string;
+    round_number: number;
+    mode: GameModeId;
+    status: RoundStatus;
+    active_player_id: string | null;
+    prompt: SanitizedActiveRound["prompt"];
+    active_submission_status: SanitizedActiveRound["active_submission_status"];
+    submittedPlayerIds: string[];
+    reveal: {
+      choices: Record<string, number>;
+      isMatch: boolean;
+      pointsAwardedByPlayer: Record<string, number>;
+    } | null;
+  } | null;
+  matchSummary: MatchSummary | null;
+  afterDark: {
+    consentedPlayerIds: string[];
+    agreedTier: AfterDarkTier | null;
+  } | null;
+}
+
 export interface SanitizedRoomState {
   room: {
     id: string;

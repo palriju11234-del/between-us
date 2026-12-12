@@ -10,6 +10,7 @@ import {
   PillButton,
 } from "@/components/ui";
 import { formatRoomCode, getAvatarSymbol } from "@/lib/mock-data";
+import { projectSharedStateForPlayer } from "@/lib/modules/rooms/projection";
 import {
   subscribeToRoomLobby,
   type LobbyRealtimeHandle,
@@ -18,6 +19,7 @@ import type {
   PlayStyle,
   RoundCount,
   SanitizedRoomState,
+  SharedSanitizedRoomState,
 } from "@/lib/supabase/types";
 
 export default function LobbyPage() {
@@ -118,8 +120,22 @@ export default function LobbyPage() {
     const handle = subscribeToRoomLobby({
       roomId,
       playerId: myId,
-      onRoomUpdate: () => {
-        void fetchRoomState();
+      onRoomUpdate: (sharedState) => {
+        if (sharedState) {
+          setRoomState((prev) => {
+            if (!prev) return prev;
+            return (
+              projectSharedStateForPlayer(
+                sharedState,
+                prev.me.id,
+                prev.activeRound?.mySubmission.choiceIndex ?? null,
+                prev.activeRound?.id ?? null,
+              ) ?? prev
+            );
+          });
+        } else {
+          void fetchRoomState();
+        }
       },
       onPresenceChange: (ids) => {
         setOnlineIds(ids);
@@ -155,11 +171,12 @@ export default function LobbyPage() {
       });
       const data = (await res.json()) as {
         state?: SanitizedRoomState;
+        sharedState?: SharedSanitizedRoomState;
         error?: string;
       };
       if (res.ok && data.state) {
         setRoomState(data.state);
-        await realtimeRef.current?.notifyRoomUpdated();
+        await realtimeRef.current?.notifyRoomUpdated(data.sharedState);
       }
     } finally {
       setActionBusy(false);
@@ -180,11 +197,12 @@ export default function LobbyPage() {
       });
       const data = (await res.json()) as {
         state?: SanitizedRoomState;
+        sharedState?: SharedSanitizedRoomState;
         error?: string;
       };
       if (res.ok && data.state) {
         setRoomState(data.state);
-        await realtimeRef.current?.notifyRoomUpdated();
+        await realtimeRef.current?.notifyRoomUpdated(data.sharedState);
       }
     } finally {
       setActionBusy(false);
@@ -195,8 +213,13 @@ export default function LobbyPage() {
     if (actionBusy) return;
     setActionBusy(true);
     try {
-      await realtimeRef.current?.notifyRoomUpdated();
-      await fetch("/api/rooms/leave", { method: "POST" });
+      const res = await fetch("/api/rooms/leave", { method: "POST" });
+      const data = (await res.json()) as {
+        sharedState?: SharedSanitizedRoomState | null;
+      };
+      if (data.sharedState) {
+        await realtimeRef.current?.notifyRoomUpdated(data.sharedState);
+      }
     } finally {
       router.push("/");
     }

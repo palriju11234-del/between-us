@@ -10,6 +10,7 @@ import {
   PillButton,
 } from "@/components/ui";
 import { getAvatarSymbol } from "@/lib/mock-data";
+import { projectSharedStateForPlayer } from "@/lib/modules/rooms/projection";
 import {
   subscribeToRoomLobby,
   type EphemeralReaction,
@@ -20,6 +21,7 @@ import type {
   AfterDarkTier,
   GameModeId,
   SanitizedRoomState,
+  SharedSanitizedRoomState,
 } from "@/lib/supabase/types";
 
 const MODE_LABELS: Record<GameModeId, string> = {
@@ -181,8 +183,26 @@ export default function PlayPage() {
     const handle = subscribeToRoomLobby({
       roomId,
       playerId: myId,
-      onRoomUpdate: () => {
-        void fetchRoomState();
+      onRoomUpdate: (sharedState) => {
+        if (sharedState) {
+          setRoomState((prev) => {
+            if (!prev) return prev;
+            const projected = projectSharedStateForPlayer(
+              sharedState,
+              prev.me.id,
+              prev.activeRound?.mySubmission.choiceIndex ?? null,
+              prev.activeRound?.id ?? null,
+            );
+            if (!projected) return prev;
+            if (projected.room.selected_mode === "after_dark") {
+              wasAfterDarkRef.current = true;
+            }
+            redirectOnLobby(projected);
+            return projected;
+          });
+        } else {
+          void fetchRoomState();
+        }
       },
       onPresenceChange: () => {},
       onReaction: (reaction) => {
@@ -194,7 +214,7 @@ export default function PlayPage() {
       realtimeRef.current = null;
       handle.unsubscribe();
     };
-  }, [roomId, myId, fetchRoomState, pushReaction]);
+  }, [roomId, myId, fetchRoomState, pushReaction, redirectOnLobby]);
 
   async function postGameAction(url: string, body?: Record<string, unknown>) {
     if (actionBusy) return;
@@ -208,6 +228,7 @@ export default function PlayPage() {
       });
       const data = (await res.json()) as {
         state?: SanitizedRoomState;
+        sharedState?: SharedSanitizedRoomState;
         error?: string;
       };
       if (!res.ok || !data.state) {
@@ -218,7 +239,7 @@ export default function PlayPage() {
         wasAfterDarkRef.current = true;
       }
       setRoomState(data.state);
-      await realtimeRef.current?.notifyRoomUpdated();
+      await realtimeRef.current?.notifyRoomUpdated(data.sharedState);
       redirectOnLobby(data.state);
     } catch {
       setErrorMsg("Network error. Please try again.");
@@ -242,8 +263,13 @@ export default function PlayPage() {
     if (actionBusy) return;
     setActionBusy(true);
     try {
-      await realtimeRef.current?.notifyRoomUpdated();
-      await fetch("/api/rooms/leave", { method: "POST" });
+      const res = await fetch("/api/rooms/leave", { method: "POST" });
+      const data = (await res.json()) as {
+        sharedState?: SharedSanitizedRoomState | null;
+      };
+      if (data.sharedState) {
+        await realtimeRef.current?.notifyRoomUpdated(data.sharedState);
+      }
     } finally {
       router.push("/");
     }

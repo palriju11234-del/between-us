@@ -27,8 +27,8 @@ export async function POST(request: Request) {
       patch.play_style = body.play_style as PlayStyle;
     }
 
-    const state = await updateRoomSettings(session, patch);
-    return NextResponse.json({ state }, { status: 200 });
+    const { state, sharedState } = await updateRoomSettings(session, patch);
+    return NextResponse.json({ state, sharedState }, { status: 200 });
   } catch (err) {
     return handleRoomRouteError(err);
   }

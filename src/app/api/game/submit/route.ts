@@ -22,11 +22,11 @@ export async function POST(request: Request) {
     const choiceIndex =
       typeof body.choiceIndex === "number" ? body.choiceIndex : undefined;
 
-    const state = await submitSimultaneousChoice(session, {
+    const { state, sharedState } = await submitSimultaneousChoice(session, {
       choiceIndex,
       skip,
     });
-    return NextResponse.json({ state }, { status: 200 });
+    return NextResponse.json({ state, sharedState }, { status: 200 });
   } catch (err) {
     return handleRoomRouteError(err);
   }

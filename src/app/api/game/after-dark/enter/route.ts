@@ -13,8 +13,8 @@ export async function POST() {
       );
     }
 
-    const state = await enterAfterDarkGate(session);
-    return NextResponse.json({ state }, { status: 200 });
+    const { state, sharedState } = await enterAfterDarkGate(session);
+    return NextResponse.json({ state, sharedState }, { status: 200 });
   } catch (err) {
     return handleRoomRouteError(err);
   }
