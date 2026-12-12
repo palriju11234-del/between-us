@@ -14,6 +14,8 @@
     - Added `SharedSanitizedRoomState` (`src/lib/supabase/types.ts`), `buildSharedSanitizedState` / `getSharedSanitizedRoomState` (`src/lib/modules/rooms/service.ts`), and `projectSharedStateForPlayer` (`src/lib/modules/rooms/projection.ts`).
     - All mutating `/api/rooms/*` and `/api/game/*` routes now return `{ state, sharedState }`; clients attach `sharedState` to Supabase Realtime `room_updated` broadcasts so receiving devices update directly without an extra `GET /api/rooms/state` round-trip (`GET /api/rooms/state` is kept for initial load and `visibilitychange` reconnects).
     - Parallelized independent Supabase queries (`rooms`, `players`, `rounds`, `questions`, `submissions`, `score_events`) with `Promise.all` across `rooms/service.ts`, `prompts/service.ts`, `truth-or-dare.ts`, `match.ts`, and `after-dark.ts`.
+  - **Landing Page Editorial Redesign (`/`):**
+    - Upgraded `src/app/page.tsx` and `src/app/globals.css` with a full-viewport (`100dvh`) dark-crimson backlit hero featuring `public/illustration/between-us-hero-couple.svg` (mobile upper-right layered scrim + desktop `max-w-5xl` asymmetric 2-column split), gentle `heroFadeRise` entrance animation (respecting `prefers-reduced-motion`), left-aligned editorial lockup + pill CTA stack, and a 3-card numbered `.card-editorial-glass` preview strip (`01 Truth or Dare`, `02 Know Me`, `03 This or That`).
 - **Remaining:**
   - Deploy to Vercel and run two-phone production smoke tests.
 
