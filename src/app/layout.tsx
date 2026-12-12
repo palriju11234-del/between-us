@@ -17,16 +17,29 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Between Us",
   description: "Two phones. One connection. Zero boredom.",
+  icons: {
+    icon: "/illustration/between-us-hero-couple.svg",
+    shortcut: "/illustration/between-us-hero-couple.svg",
+  },
   openGraph: {
     title: "Between Us",
     description: "Two phones. One connection. Zero boredom.",
     type: "website",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Between Us",
     description: "Two phones. One connection. Zero boredom.",
   },
